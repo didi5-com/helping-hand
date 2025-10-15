@@ -1,0 +1,11 @@
+2025-10-12 09:39:33,059 - payment_logger - INFO - Coinbase Commerce Processor initialized - Environment: Replit
+2025-10-12 09:39:33,063 - payment_logger - WARNING - Coinbase API key not configured, using fallback
+2025-10-12 09:42:02,590 - payment_logger - INFO - Coinbase Commerce Processor initialized - Environment: Replit
+2025-10-12 09:42:02,593 - payment_logger - WARNING - Coinbase API key not configured, using fallback
+2025-10-12 09:46:17,504 - payment_logger - INFO - PayPal Processor initialized - Mode: sandbox, Environment: Replit
+2025-10-12 09:46:17,903 - payment_logger - ERROR - Failed to get PayPal access token. Status: 401, Response: {"error":"invalid_client","error_description":"Client Authentication failed"}
+2025-10-12 09:46:42,982 - payment_logger - ERROR - Paystack initialization failed. Status: 401
+2025-10-12 09:54:06,919 - payment_logger - INFO - Coinbase Commerce Processor initialized - Environment: Replit
+2025-10-12 09:54:06,921 - payment_logger - WARNING - Coinbase API key not configured, using fallback
+2025-10-12 09:54:54,605 - payment_logger - INFO - Coinbase Commerce Processor initialized - Environment: Replit
+2025-10-12 09:54:54,609 - payment_logger - WARNING - Coinbase API key not configured, using fallback

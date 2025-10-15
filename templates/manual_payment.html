@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Payment Instructions - Helping Hand Together{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Manual Payment Instructions
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <strong>Payment API Unavailable</strong>
+                        <p class="mb-0 mt-2">
+                            Our automatic payment system is currently unavailable. Please complete your donation using the manual payment instructions below.
+                        </p>
+                    </div>
+
+                    <div class="donation-details mb-4 p-3 bg-light rounded">
+                        <h5 class="mb-3"><i class="bi bi-receipt"></i> Donation Details</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Campaign:</strong> {{ campaign.title }}</p>
+                                <p><strong>Donor:</strong> {{ donation.donor_name }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Amount:</strong> <span class="text-success fs-4">${{ "%.2f"|format(donation.amount) }}</span></p>
+                                <p><strong>Donation ID:</strong> #{{ donation.id }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if payment_info %}
+                    <div class="payment-instructions mb-4">
+                        <h5 class="mb-3">
+                            <i class="bi bi-arrow-right-circle-fill text-primary"></i>
+                            {{ payment_info.type }} Payment Instructions
+                        </h5>
+
+                        {% if payment_type == 'paypal' %}
+                        <div class="alert alert-primary">
+                            <h6><i class="bi bi-paypal"></i> PayPal Payment</h6>
+                            <p class="mb-2">Please send your payment to:</p>
+                            <div class="p-3 bg-white rounded border">
+                                <p class="mb-0"><strong>PayPal Email:</strong></p>
+                                <h5 class="text-primary">{{ payment_info.email or 'Not configured' }}</h5>
+                            </div>
+                            <hr>
+                            <p class="mb-2"><strong>Steps to complete payment:</strong></p>
+                            <ol class="mb-0">
+                                <li>Log in to your PayPal account</li>
+                                <li>Click "Send & Request"</li>
+                                <li>Enter the email address above</li>
+                                <li>Enter amount: <strong>${{ "%.2f"|format(donation.amount) }}</strong></li>
+                                <li>Add note: <strong>"Donation #{{ donation.id }}"</strong></li>
+                                <li>Complete the payment</li>
+                            </ol>
+                        </div>
+                        {% elif payment_type == 'crypto' %}
+                        <div class="alert alert-warning">
+                            <h6><i class="bi bi-currency-bitcoin"></i> {{ payment_info.name or 'Cryptocurrency' }} Payment</h6>
+                            <p class="mb-2">Please send your payment to our wallet:</p>
+                            <div class="p-3 bg-white rounded border">
+                                <p class="mb-1"><strong>Currency:</strong> <span class="badge bg-primary">{{ payment_info.currency or 'BTC' }}</span></p>
+                                <p class="mb-1"><strong>Wallet Address:</strong></p>
+                                <div class="input-group">
+                                    <input type="text" class="form-control font-monospace" 
+                                           value="{{ payment_info.wallet or 'Not configured' }}" 
+                                           id="walletAddress" readonly>
+                                    <button class="btn btn-outline-secondary" type="button" 
+                                            onclick="copyWallet()">
+                                        <i class="bi bi-clipboard"></i> Copy
+                                    </button>
+                                </div>
+                            </div>
+                            <hr>
+                            <p class="mb-2"><strong>Steps to complete payment:</strong></p>
+                            <ol class="mb-0">
+                                <li>Open your crypto wallet</li>
+                                <li>Select <strong>{{ payment_info.currency or 'BTC' }}</strong> for sending</li>
+                                <li>Copy the wallet address above</li>
+                                <li>Send approximately: <strong>${{ "%.2f"|format(donation.amount) }} USD equivalent in {{ payment_info.currency or 'BTC' }}</strong></li>
+                                <li>Keep your transaction ID for verification</li>
+                            </ol>
+                        </div>
+
+                        <script>
+                        function copyWallet() {
+                            const walletInput = document.getElementById('walletAddress');
+                            walletInput.select();
+                            document.execCommand('copy');
+                            
+                            const btn = event.target.closest('button');
+                            const originalHTML = btn.innerHTML;
+                            btn.innerHTML = '<i class="bi bi-check"></i> Copied!';
+                            btn.classList.remove('btn-outline-secondary');
+                            btn.classList.add('btn-success');
+                            
+                            setTimeout(() => {
+                                btn.innerHTML = originalHTML;
+                                btn.classList.remove('btn-success');
+                                btn.classList.add('btn-outline-secondary');
+                            }, 2000);
+                        }
+                        </script>
+                        {% endif %}
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-clock-fill"></i>
+                        <strong>Important:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Your donation status is currently <strong>Pending</strong></li>
+                            <li>After sending payment, please email us at <strong>{{ config.ADMIN_EMAIL or 'admin@helpinghandstogether.org' }}</strong></li>
+                            <li>Include your <strong>Donation ID: #{{ donation.id }}</strong> and transaction proof</li>
+                            <li>We will verify and confirm your donation within 24-48 hours</li>
+                        </ul>
+                    </div>
+
+                    {% else %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-x-circle-fill"></i>
+                        <strong>Configuration Error</strong>
+                        <p class="mb-0">Manual payment information is not configured. Please contact support.</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-between mt-4">
+                        <a href="{{ url_for('main.campaign_detail', id=campaign.id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Campaign
+                        </a>
+                        <a href="{{ url_for('main.contact') }}" class="btn btn-primary">
+                            <i class="bi bi-envelope"></i> Contact Support
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-muted">
+                    <small>
+                        <i class="bi bi-shield-check"></i>
+                        Your donation is secured and will be manually verified by our team.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

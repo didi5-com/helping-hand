@@ -1,0 +1,2 @@
+2025-10-12 09:46:17,903 - payment_logger - ERROR - Failed to get PayPal access token. Status: 401, Response: {"error":"invalid_client","error_description":"Client Authentication failed"}
+2025-10-12 09:46:42,982 - payment_logger - ERROR - Paystack initialization failed. Status: 401

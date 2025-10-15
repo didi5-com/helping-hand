@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}{{ campaign.title }} - Helping Hand Together{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8">
+            {% if campaign.image_path %}
+            <img src="{{ campaign.image_path }}" class="img-fluid rounded mb-4" alt="{{ campaign.title }}">
+            {% endif %}
+
+            <h1 class="mb-3">{{ campaign.title }}</h1>
+
+            <div class="d-flex gap-3 mb-4 text-muted">
+                <span><i class="bi bi-person"></i> {{ campaign.owner.name }}</span>
+                <span><i class="bi bi-geo-alt"></i> {{ campaign.location }}</span>
+                <span><i class="bi bi-calendar"></i> {{ campaign.created_at.strftime('%B %d, %Y') }}</span>
+            </div>
+
+            <div class="mb-4">
+                <h4>Raised: ${{ "%.2f"|format(campaign.raised_amount) }} of ${{ "%.2f"|format(campaign.goal_amount) }}</h4>
+                <div class="progress mb-2" style="height: 20px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ campaign.progress_percentage() }}%">
+                        {{ campaign.progress_percentage() }}%
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3>Campaign Story</h3>
+                    <p class="lead">{{ campaign.description }}</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="mb-3">Recent Donations</h4>
+                    {% if recent_donations %}
+                        <div class="list-group list-group-flush">
+                            {% for donation in recent_donations %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <strong>
+                                        {% if donation.anonymous %}
+                                            Anonymous
+                                        {% else %}
+                                            {{ donation.donor_name }}
+                                        {% endif %}
+                                    </strong>
+                                    <span class="text-success fw-bold">${{ "%.2f"|format(donation.amount) }}</span>
+                                </div>
+                                <small class="text-muted">{{ donation.created_at.strftime('%B %d, %Y at %I:%M %p') }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Be the first to donate!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 100px;">
+                <div class="card-body">
+                    <h4 class="card-title mb-4"><i class="bi bi-heart-fill text-danger"></i> Make a Donation</h4>
+                    <form method="POST" action="{{ url_for('main.donate', campaign_id=campaign.id) }}" id="donationForm">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            {{ form.donor_name.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                {{ form.donor_name(class="form-control", placeholder="Your Name") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.donor_email.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                {{ form.donor_email(class="form-control", placeholder="your@email.com") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.amount.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-currency-dollar"></i></span>
+                                {{ form.amount(class="form-control", placeholder="Enter amount") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.payment_method.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-credit-card"></i></span>
+                                {{ form.payment_method(class="form-select", id="paymentMethodSelect") }}
+                            </div>
+                            <small class="text-muted" id="paymentMethodHelp"></small>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            {{ form.anonymous(class="form-check-input", id="anonymousCheck") }}
+                            {{ form.anonymous.label(class="form-check-label") }}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg" id="donateBtn">Donate Now</button>
+                        <div class="text-center mt-2">
+                            <small class="text-muted"><i class="bi bi-shield-check"></i> Secure Payment Processing</small>
+                        </div>
+                    </form>
+
+                    <div class="alert alert-info mt-3" id="paymentNotice" style="display: none;">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <strong>Payment Instructions:</strong>
+                        <p class="mb-0 mt-2" id="paymentNoticeText"></p>
+                    </div>
+
+                    <script>
+                        document.getElementById('paymentMethodSelect').addEventListener('change', function() {
+                            const helpText = document.getElementById('paymentMethodHelp');
+                            const paymentNotice = document.getElementById('paymentNotice');
+                            const paymentNoticeText = document.getElementById('paymentNoticeText');
+                            const selectedOption = this.options[this.selectedIndex].text.toLowerCase();
+
+                            if (selectedOption.includes('paypal')) {
+                                helpText.innerHTML = '<i class="bi bi-info-circle"></i> You will be redirected to PayPal to complete your payment';
+                                paymentNotice.style.display = 'block';
+                                paymentNoticeText.innerHTML = 'Secure payment via PayPal. If the API is unavailable, manual payment instructions will be provided.';
+                            } else if (selectedOption.includes('paystack')) {
+                                helpText.innerHTML = '<i class="bi bi-info-circle"></i> You will be redirected to Paystack for secure payment';
+                                paymentNotice.style.display = 'none';
+                            } else if (selectedOption.includes('crypto')) {
+                                helpText.innerHTML = '<i class="bi bi-info-circle"></i> Pay with Bitcoin, Ethereum, or other cryptocurrencies';
+                                paymentNotice.style.display = 'block';
+                                paymentNoticeText.innerHTML = 'Crypto payment via Coinbase Commerce. If unavailable, you can send directly to our wallet address.';
+                            } else if (selectedOption.includes('bank')) {
+                                helpText.innerHTML = '<i class="bi bi-info-circle"></i> Bank transfer instructions will be provided';
+                                paymentNotice.style.display = 'block';
+                                paymentNoticeText.innerHTML = 'You will receive bank account details to complete your transfer manually.';
+                            } else {
+                                helpText.innerHTML = '';
+                                paymentNotice.style.display = 'none';
+                            }
+                        });
+
+                        // Trigger on page load if a payment method is pre-selected
+                        window.addEventListener('load', function() {
+                            const select = document.getElementById('paymentMethodSelect');
+                            if (select.value) {
+                                select.dispatchEvent(new Event('change'));
+                            }
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form[action*="donate"]');
+    const paymentMethodSelect = document.querySelector('select[name="payment_method"]');
+
+    if (form && paymentMethodSelect) {
+        form.addEventListener('submit', function(e) {
+            const paymentMethodSelect = document.querySelector('select[name="payment_method"]');
+            if (!paymentMethodSelect) {
+                console.error('Payment method select not found');
+                return;
+            }
+            const paymentMethod = paymentMethodSelect.value;
+
+            // If Paystack is selected, use inline payment
+            if (selectedMethod === 'paystack') {
+                e.preventDefault();
+
+                const email = document.querySelector('input[name="donor_email"]').value;
+                const amount = parseFloat(document.querySelector('input[name="donor_amount"]').value) * 100; // Convert to kobo
+
+                const handler = PaystackPop.setup({
+                    key: '{{ config.PAYSTACK_PUBLIC_KEY }}',
+                    email: email,
+                    amount: amount,
+                    currency: 'NGN',
+                    ref: 'DON-' + Math.floor(Math.random() * 1000000000),
+                    callback: function(response) {
+                        // Add the reference to the form and submit
+                        const refInput = document.createElement('input');
+                        refInput.type = 'hidden';
+                        refInput.name = 'paystack_reference';
+                        refInput.value = response.reference;
+                        form.appendChild(refInput);
+                        form.submit();
+                    },
+                    onClose: function() {
+                        alert('Payment cancelled');
+                    }
+                });
+
+                handler.openIframe();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
